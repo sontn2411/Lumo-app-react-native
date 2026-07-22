@@ -1,9 +1,16 @@
 <resources>
-
-    <!-- Base application theme. -->
     <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
         <!-- Customize your theme here. -->
         <item name="android:editTextBackground">@drawable/rn_edit_text_material</item>
+        <!-- Xóa thanh trắng ở navigation bar khi dùng edge-to-edge -->
+        <item name="android:windowBackground">@color/app_background</item>
+        <!-- react-native-edge-to-edge: navigation bar trong suốt -->
+        <item name="enforceNavigationBarContrast">false</item>
     </style>
 
+    <style name="BootTheme" parent="Theme.BootSplash">
+        <item name="bootSplashBackground">@color/bootsplash_background</item>
+        <item name="bootSplashLogo">@drawable/bootsplash_logo</item>
+        <item name="postBootSplashTheme">@style/AppTheme</item>
+    </style>
 </resources>
