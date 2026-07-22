@@ -4,6 +4,8 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { RootStackParamList } from './types';
 import DrawerNavigator from './DrawerNavigator';
 import VideoPlayerScreen from '../screens/VideoPlayerScreen';
+import PlaylistDetailScreen from '../screens/PlaylistScreen/PlaylistDetailScreen';
+import AllVideosScreen from '../screens/AllVideosScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -28,6 +30,16 @@ export default function RootNavigator() {
         <Stack.Screen
           name="VideoPlayer"
           component={VideoPlayerScreen}
+          options={{ presentation: 'card', animation: 'slide_from_right' }}
+        />
+        <Stack.Screen
+          name="PlaylistDetail"
+          component={PlaylistDetailScreen}
+          options={{ presentation: 'card', animation: 'slide_from_right' }}
+        />
+        <Stack.Screen
+          name="AllVideos"
+          component={AllVideosScreen}
           options={{ presentation: 'card', animation: 'slide_from_right' }}
         />
       </Stack.Navigator>

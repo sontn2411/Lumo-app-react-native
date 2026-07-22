@@ -18,30 +18,31 @@ interface UseVideosResult {
   loadMore: () => Promise<void>;
 }
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE    = 20; // load more (AllVideosScreen)
+const INITIAL_SIZE = 5;  // HomeScreen chỉ cần 5 → nhanh hơn nhiều
 
-export function useVideos(): UseVideosResult {
+export function useVideos(initialSize = INITIAL_SIZE): UseVideosResult {
   const [videos, setVideos] = useState<VideoItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
   const [endCursor, setEndCursor] = useState<string | undefined>();
   const [hasMore, setHasMore] = useState(true);
 
-  const parseVideos = (edges: PhotoIdentifier[]): VideoItem[] =>
+  const parseVideos = useCallback((edges: PhotoIdentifier[]): VideoItem[] =>
     edges.map(edge => ({
       id: edge.node.id ?? edge.node.image.uri,
       uri: edge.node.image.uri,
       filename: edge.node.image.filename ?? 'Video',
       duration: edge.node.image.playableDuration ?? 0,
       timestamp: edge.node.timestamp,
-    }));
+    })), []);
 
   const loadVideos = useCallback(async () => {
     setLoading(true);
     setEndCursor(undefined);
     try {
       const result = await CameraRoll.getPhotos({
-        first: PAGE_SIZE,
+        first: initialSize,
         assetType: 'Videos',
         include: ['filename', 'playableDuration'],
       });
@@ -55,7 +56,7 @@ export function useVideos(): UseVideosResult {
       setLoading(false);
       setInitialLoading(false); // Load đầu tiên hoàn tất
     }
-  }, []);
+  }, [initialSize, parseVideos]);
 
   const loadMore = useCallback(async () => {
     if (!hasMore || loading || !endCursor) return;

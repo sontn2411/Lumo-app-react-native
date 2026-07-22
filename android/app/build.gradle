@@ -48,7 +48,9 @@ react {
     // hermesCommand = "$rootDir/my-custom-hermesc/bin/hermesc"
     //
     //   The list of flags to pass to the Hermes compiler. By default is "-O", "-output-source-map"
-    // hermesFlags = ["-O", "-output-source-map"]
+    // Thêm "-intl" để Hermes bao gồm đầy đủ ICU locale data
+    // Fix lỗi: "No locale data registered for 'en-US'"
+    hermesFlags = ["-O", "-output-source-map", "-intl"]
 
     /* Autolinking */
     autolinkLibrariesWithApp()

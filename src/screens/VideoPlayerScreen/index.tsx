@@ -12,6 +12,7 @@ import Orientation from 'react-native-orientation-locker';
 import { RootStackParamList } from '../../navigation/types';
 import { useVideos, VideoItem } from '../HomeScreen/hooks/useVideos';
 import { addVideoToHistory } from '../HistoryScreen/hooks/useWatchHistory';
+import { PlaylistItem } from '../PlaylistScreen/hooks/usePlaylists';
 import PlayerView from './components/PlayerView';
 import VideoListItem from './components/VideoListItem';
 
@@ -28,21 +29,36 @@ export default function VideoPlayerScreen() {
   const { width, height } = useWindowDimensions();
   const listRef = useRef<FlatList<VideoItem>>(null);
 
-  const [currentVideo, setCurrentVideo] = useState<VideoItem>({
-    id: route.params.uri,
-    uri: route.params.uri,
-    filename: route.params.title,
-    duration: route.params.duration ?? 0,
-    timestamp: 0,
+  // ── Playlist mode: dùng playlist[] từ params hoặc fallback CameraRoll ────
+  const playlistParam = route.params.playlist as PlaylistItem[] | undefined;
+  const isPlaylistMode = Array.isArray(playlistParam) && playlistParam.length > 0;
+
+  // startIndex trong playlist (chỉ áp dụng khi playlist mode)
+  const initialIndex = route.params.startIndex ?? 0;
+
+  const [currentVideo, setCurrentVideo] = useState<VideoItem>(() => {
+    if (isPlaylistMode) {
+      const v = playlistParam[initialIndex];
+      return { id: v.id, uri: v.uri, filename: v.filename, duration: v.duration, timestamp: v.timestamp ?? 0 };
+    }
+    return { id: route.params.uri, uri: route.params.uri, filename: route.params.title, duration: route.params.duration ?? 0, timestamp: 0 };
   });
 
-  // Track vị trí đang xem (cập nhật 500ms/lần từ PlayerView)
   const currentProgressRef = useRef(route.params.startTime ?? 0);
-  // Ref cho currentVideo để dùng trong cleanup (tránh stale closure)
-  const currentVideoRef = useRef(currentVideo);
+  const currentVideoRef    = useRef(currentVideo);
 
-  const { videos, loadVideos } = useVideos();
-  useEffect(() => { loadVideos(); }, [loadVideos]);
+  // CameraRoll videos — chỉ load khi KHÔNG phải playlist mode
+  const { videos: cameraRollVideos, loadVideos } = useVideos();
+  useEffect(() => {
+    if (!isPlaylistMode) loadVideos();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Nguồn video để hiển thị playlist bên cạnh player
+  const videoList: VideoItem[] = useMemo(() => {
+    if (isPlaylistMode) return playlistParam as VideoItem[];
+    return cameraRollVideos;
+  }, [isPlaylistMode, playlistParam, cameraRollVideos]);
 
   // ── Watch history ─────────────────────────────────────────────────────────
   // Giữ currentVideoRef đồng bộ để dùng trong cleanup
@@ -109,13 +125,13 @@ export default function VideoPlayerScreen() {
 
   // ── Index video đang phát trong danh sách ─────────────────────────────────
   const currentIndex = useMemo(
-    () => videos.findIndex(v => v.uri === currentVideo.uri),
-    [videos, currentVideo.uri],
+    () => videoList.findIndex(v => v.uri === currentVideo.uri),
+    [videoList, currentVideo.uri],
   );
 
   // Auto-scroll đến video đang phát khi danh sách load xong
   useEffect(() => {
-    if (currentIndex >= 0 && videos.length > 0) {
+    if (currentIndex >= 0 && videoList.length > 0) {
       const t = setTimeout(() => {
         listRef.current?.scrollToIndex({
           index: currentIndex,
@@ -123,9 +139,9 @@ export default function VideoPlayerScreen() {
           viewPosition: 0.3,
         });
       }, 400);
-      return () => clearTimeout(t); // ← tránh stale callback khi unmount
+      return () => clearTimeout(t);
     }
-  }, [currentIndex, videos.length]);
+  }, [currentIndex, videoList.length]);
 
   // ── Auto-play video tiếp theo + đánh dấu completed ────────────────────────
   const handleVideoEnd = useCallback(() => {
@@ -138,10 +154,10 @@ export default function VideoPlayerScreen() {
       completed: true,
     });
     // Chuyển sang video tiếp theo nếu có
-    if (currentIndex >= 0 && currentIndex < videos.length - 1) {
-      setCurrentVideo(videos[currentIndex + 1]);
+    if (currentIndex >= 0 && currentIndex < videoList.length - 1) {
+      setCurrentVideo(videoList[currentIndex + 1]);
     }
-  }, [currentIndex, videos, currentVideo]);
+  }, [currentIndex, videoList, currentVideo]);
 
   // ── Handlers ─────────────────────────────────────────────────────────────
   const handleSelectVideo = useCallback((item: VideoItem) => {
@@ -184,12 +200,12 @@ export default function VideoPlayerScreen() {
           Danh sách phát
         </Text>
         <Text style={{ color: '#fff', fontSize: 13, marginTop: 2 }}>
-          {videos.length} video
+          {videoList.length} video
           {currentIndex >= 0 && ` · Đang phát ${currentIndex + 1}`}
         </Text>
       </View>
     ),
-    [videos.length, currentIndex],
+    [videoList.length, currentIndex],
   );
 
   // ── Video info block (memo-ized) ────────────────────────────────────────────
@@ -205,13 +221,13 @@ export default function VideoPlayerScreen() {
       {currentVideo.duration > 0 && (
         <Text style={{ color: '#6B7280', fontSize: 12, marginTop: 4 }}>
           {Math.floor(currentVideo.duration / 60)} phút
-          {currentIndex >= 0 && videos.length > 0 && (
-            ` · ${currentIndex + 1} / ${videos.length}`
+          {currentIndex >= 0 && videoList.length > 0 && (
+            ` · ${currentIndex + 1} / ${videoList.length}`
           )}
         </Text>
       )}
     </View>
-  ), [currentVideo.filename, currentVideo.duration, currentIndex, videos.length]);
+  ), [currentVideo.filename, currentVideo.duration, currentIndex, videoList.length]);
 
   // ══ Fullscreen overlay ════════════════════════════════════════════════════
   if (isFullscreen) {
@@ -258,7 +274,7 @@ export default function VideoPlayerScreen() {
         {/* Playlist */}
         <FlatList
           ref={listRef}
-          data={videos}
+          data={videoList}
           keyExtractor={item => item.id}
           renderItem={renderItem}
           getItemLayout={getItemLayout}
@@ -314,7 +330,7 @@ export default function VideoPlayerScreen() {
       }}>
         <FlatList
           ref={listRef}
-          data={videos}
+          data={videoList}
           keyExtractor={item => item.id}
           renderItem={renderItem}
           getItemLayout={getItemLayout}
