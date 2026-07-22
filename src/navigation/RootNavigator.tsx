@@ -3,19 +3,19 @@ import { NavigationContainer, DarkTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { RootStackParamList } from './types';
 import DrawerNavigator from './DrawerNavigator';
+import VideoPlayerScreen from '../screens/VideoPlayerScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-// Override DarkTheme với màu đen tím của dự án
 const AppTheme = {
   ...DarkTheme,
   colors: {
     ...DarkTheme.colors,
-    background: '#0F0B1E', // app-bg: đen tím chính
-    card:       '#1A1530', // app-surface
-    border:     '#2D2449', // app-border
+    background: '#0F0B1E',
+    card:       '#1A1530',
+    border:     '#2D2449',
     text:       '#FFFFFF',
-    primary:    '#7C3AED', // app-accent
+    primary:    '#7C3AED',
     notification: '#7C3AED',
   },
 };
@@ -25,6 +25,11 @@ export default function RootNavigator() {
     <NavigationContainer theme={AppTheme}>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Main" component={DrawerNavigator} />
+        <Stack.Screen
+          name="VideoPlayer"
+          component={VideoPlayerScreen}
+          options={{ presentation: 'card', animation: 'slide_from_right' }}
+        />
       </Stack.Navigator>
     </NavigationContainer>
   );

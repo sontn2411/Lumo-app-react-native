@@ -7,18 +7,16 @@
 
 import './global.css';
 import 'react-native-gesture-handler'; // phải import đầu tiên cho Drawer
-import React, { useEffect } from 'react';
+import React from 'react';
 import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
-import BootSplash from 'react-native-bootsplash';
 import RootNavigator from './src/navigation/RootNavigator';
 
 export default function App() {
-  useEffect(() => {
-    // Ẩn splash screen sau khi app đã render xong
-    BootSplash.hide({ fade: true });
-  }, []);
+  // BootSplash.hide() được gọi trong HomeScreen
+  // sau khi data đã load xong → không còn khoảng đen chờ
+
 
   return (
     <KeyboardProvider>
